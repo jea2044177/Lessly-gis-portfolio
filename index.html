@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Lessly — Geospatial Analysis Specialist. QGIS, ArcGIS Pro, spatial data pipelines for AI research and digital asset development.">
+<meta name="keywords" content="QGIS, ArcGIS Pro, GIS analyst, geospatial, spatial analysis, geodata, AI research, vector analysis, raster processing">
+<meta property="og:title" content="Lessly — Geospatial Analysis Specialist">
+<meta property="og:description" content="Building precise spatial datasets and geospatial digital assets for cutting-edge AI research.">
+<meta property="og:type" content="website">
+<title>Lessly | GIS Specialist</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+
+<!-- Leaflet -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<!-- Leaflet markercluster -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css"/>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+
+<style>
+:root {
+  --bg:        #08100f;
+  --bg2:       #0b1614;
+  --bg3:       #0f1d1a;
+  --panel:     #0d1917;
+  --sat-teal:  #0d6e5f;
+  --accent:    #00d4aa;
+  --accent2:   #00ffcc;
+  --accent-dim:#00876b;
+  --amber:     #f0a500;
+  --red:       #ff4d6d;
+  --blue:      #3db8e8;
+  --text:      #cce8e3;
+  --text-dim:  #5a7a74;
+  --text-muted:#2a3d3a;
+  --border:    #152420;
+  --border-hi: #00d4aa33;
+  --mono:      'Space Mono', monospace;
+  --display:   'Space Grotesk', sans-serif;
+  --radius:    3px;
+  --glow:      0 0 24px #00d4aa1a;
+  --glow-hi:   0 0 40px #00d4aa33;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--display);
+  font-size: 15px;
+  line-height: 1.65;
+  overflow-x: hidden;
+}
+::selection { background: #00d4aa33; color: var(--accent2); }
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--sat-teal); border-radius: 3px; }
+
+/* ── NAV ── */
+nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 200;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 52px;
+  background: rgba(8,16,15,0.93);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border);
+}
+.nav-logo {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--accent);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.nav-logo em { color: var(--text-dim); font-style: normal; }
+.nav-links { display: flex; gap: 36px; list-style: none; }
+.nav-links a {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text-dim);
+  text-decoration: none;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  transition: color 0.2s;
+  position: relative;
+}
+.nav-links a::after {
+  content: '';
+  position: absolute; bottom: -3px; left: 0;
+  width: 0; height: 1px;
+  background: var(--accent);
+  transition: width 0.2s;
+}
+.nav-links a:hover { color: var(--accent); }
+.nav-links a:hover::after { width: 100%; }
+.nav-badge {
+  font-family: var(--mono); font-size: 9px;
+  color: var(--accent); letter-spacing: 0.1em;
+  border: 1px solid var(--border-hi);
+  padding: 4px 10px; border-radius: 2px;
+  background: #00d4aa0a;
+  display: flex; align-items: center; gap: 6px;
+}
+.ping {
+  width: 5px; height: 5px; border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 6px var(--accent);
+  animation: blink 2s ease-in-out infinite;
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+/* ── HERO ── */
+.hero {
+  position: relative;
+  min-height: 100vh;
+  display: flex; align-items: center;
+  padding: 130px 52px 80px;
+  overflow: hidden;
+}
+#hero-canvas {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+  opacity: 0.45;
+}
+.hero-vignette {
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse 55% 70% at 20% 50%, #0a2420aa 0%, transparent 65%),
+              radial-gradient(ellipse 40% 60% at 80% 90%, #0d1e1a88 0%, transparent 65%);
+  pointer-events: none;
+}
+.hero-content { position: relative; z-index: 2; max-width: 700px; }
+.hero-eyebrow {
+  font-family: var(--mono); font-size: 10px;
+  color: var(--accent); letter-spacing: 0.28em;
+  text-transform: uppercase; margin-bottom: 18px;
+  display: flex; align-items: center; gap: 10px;
+}
+.hero-eyebrow::before { content:''; display:block; width:20px; height:1px; background:var(--accent); }
+.hero-name {
+  font-family: var(--display);
+  font-size: clamp(68px, 11vw, 128px);
+  font-weight: 700;
+  line-height: 0.88;
+  color: var(--accent2);
+  letter-spacing: -0.04em;
+  text-shadow: 0 0 80px #00d4aa44;
+  margin-bottom: 18px;
+}
+.hero-title {
+  font-family: var(--display);
+  font-size: clamp(15px, 2.2vw, 20px);
+  font-weight: 500;
+  color: var(--text);
+  letter-spacing: 0.01em;
+  padding-left: 14px;
+  border-left: 2px solid var(--accent);
+  margin-bottom: 18px;
+}
+.hero-tagline {
+  font-size: 14px; color: var(--text-dim);
+  max-width: 500px; line-height: 1.75;
+  margin-bottom: 28px;
+}
+.prev-at {
+  display: flex; align-items: center; gap: 12px;
+  font-family: var(--mono); font-size: 9px;
+  color: var(--text-muted); letter-spacing: 0.14em;
+  text-transform: uppercase; margin-bottom: 36px;
+  flex-wrap: wrap;
+}
+.prev-at span { color: var(--text-dim); }
+.prev-sep { color: var(--border); }
+.hero-cta { display: flex; gap: 12px; flex-wrap: wrap; }
+.btn-primary {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 11px 26px;
+  background: var(--sat-teal); color: var(--accent2);
+  font-family: var(--mono); font-size: 10px;
+  letter-spacing: 0.14em; text-transform: uppercase;
+  text-decoration: none;
+  border: 1px solid var(--accent); border-radius: var(--radius);
+  transition: all 0.2s; box-shadow: var(--glow);
+}
+.btn-primary:hover { background:#0d8f7a; box-shadow: var(--glow-hi); transform:translateY(-1px); }
+.btn-ghost {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 11px 26px;
+  background: transparent; color: var(--text-dim);
+  font-family: var(--mono); font-size: 10px;
+  letter-spacing: 0.14em; text-transform: uppercase;
+  text-decoration: none;
+  border: 1px solid var(--border); border-radius: var(--radius);
+  transition: all 0.2s;
+}
+.btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+.hero-coords {
+  position: absolute; right: 52px; bottom: 60px; z-index: 2;
+  font-family: var(--mono); font-size: 10px;
+  color: var(--text-muted); letter-spacing: 0.1em;
+  text-align: right; line-height: 1.9;
+}
+.hero-coords span { color: var(--accent-dim); }
+
+/* ── SECTION BASE ── */
+.sec {
+  padding: 90px 52px;
+  max-width: 1180px;
+  margin: 0 auto;
+}
+.sec-full { max-width: none; padding-left: 0; padding-right: 0; }
+.sec-label {
+  font-family: var(--mono); font-size: 9px;
+  color: var(--accent); letter-spacing: 0.28em;
+  text-transform: uppercase; margin-bottom: 10px;
+  display: flex; align-items: center; gap: 8px;
+}
+.sec-label::before { content:''; display:block; width:14px; height:1px; background:var(--accent); }
+.sec-title {
+  font-size: clamp(26px, 3.5vw, 40px);
+  font-weight: 700; color: #e8f5f2;
+  letter-spacing: -0.02em; line-height: 1.1;
+}
+.strip {
+  width: 100%; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--border), transparent);
+}
+
+/* ── EXPERIENCE TIMELINE ── */
+#experience {
+  background: var(--bg2);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  max-width: none;
+  padding: 80px 52px;
+}
+.exp-inner { max-width: 1180px; margin: 0 auto; }
+.timeline {
+  position: relative;
+  margin-top: 48px;
+  padding-left: 32px;
+}
+.timeline::before {
+  content: '';
+  position: absolute; left: 0; top: 8px; bottom: 8px;
+  width: 1px;
+  background: linear-gradient(180deg, var(--accent), var(--sat-teal), transparent);
+}
+.tl-item {
+  position: relative;
+  margin-bottom: 48px;
+  padding-left: 32px;
+}
+.tl-item:last-child { margin-bottom: 0; }
+.tl-pin {
+  position: absolute; left: -39px; top: 6px;
+  width: 16px; height: 16px;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  background: var(--bg);
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 0 10px var(--accent);
+}
+.tl-pin::after {
+  content: '';
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.tl-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-left: 2px solid var(--accent);
+  border-radius: var(--radius);
+  padding: 24px 28px;
+  transition: border-color 0.2s, background 0.2s;
+}
+.tl-card:hover {
+  border-left-color: var(--accent2);
+  background: var(--bg3);
+}
+.tl-header {
+  display: flex; align-items: flex-start;
+  justify-content: space-between; gap: 16px;
+  margin-bottom: 14px; flex-wrap: wrap;
+}
+.tl-company {
+  font-size: 17px; font-weight: 600;
+  color: #e8f5f2; letter-spacing: -0.01em;
+}
+.tl-role {
+  font-family: var(--mono); font-size: 10px;
+  color: var(--accent); letter-spacing: 0.12em;
+  text-transform: uppercase; margin-top: 3px;
+}
+.tl-period {
+  font-family: var(--mono); font-size: 9px;
+  color: var(--text-muted); letter-spacing: 0.12em;
+  white-space: nowrap;
+  background: var(--bg); border: 1px solid var(--border);
+  padding: 3px 9px; border-radius: 2px;
+}
+.tl-bullets {
+  list-style: none;
+  display: flex; flex-direction: column; gap: 7px;
+}
+.tl-bullets li {
+  font-size: 13px; color: var(--text-dim);
+  padding-left: 14px; position: relative; line-height: 1.6;
+}
+.tl-bullets li::before {
+  content: '▸';
+  position: absolute; left: 0;
+  color: var(--accent-dim); font-size: 10px; top: 2px;
+}
+
+/* ── SKILLS ── */
+#skills {
+  background: var(--bg);
+  padding: 80px 52px;
+  max-width: none;
+}
+.skills-inner { max-width: 1180px; margin: 0 auto; }
+.skills-grid {
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  gap: 2px; margin-top: 44px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius); overflow: hidden;
+}
+.sk-cat {
+  background: var(--panel);
+  padding: 26px 28px;
+  border-right: 1px solid var(--border);
+  transition: background 0.2s;
+}
+.sk-cat:last-child { border-right: none; }
+.sk-cat:hover { background: var(--bg3); }
+.sk-label {
+  font-family: var(--mono); font-size: 9px;
+  color: var(--accent); letter-spacing: 0.2em;
+  text-transform: uppercase; margin-bottom: 14px;
+}
+.pills { display: flex; flex-wrap: wrap; gap: 5px; }
+.pill {
+  font-family: var(--mono); font-size: 10px;
+  color: var(--text-dim); background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 2px; padding: 3px 9px;
+  transition: all 0.15s; cursor: default;
+}
+.pill:hover { border-color: var(--accent); color: var(--accent); background: #00d4aa0a; }
+.pill.hi { border-color: var(--sat-teal); color: var(--accent2); background: #00d4aa10; }
+
+/* ── PROJECTS ── */
+#projects { padding: 90px 52px; }
+.proj-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px; margin-top: 48px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius); overflow: hidden;
+}
+.proj-card {
+  background: var(--panel);
+  display: flex; flex-direction: column;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  transition: background 0.25s;
+  overflow: hidden; position: relative;
+}
+.proj-card:nth-child(even) { border-right: none; }
+.proj-card:nth-child(n+3) { border-bottom: none; }
+.proj-card:hover { background: var(--bg3); }
+
+/* Card 1 — scale on hover */
+.proj-card:nth-child(1) .map-wrap { transition: transform 0.4s ease; }
+.proj-card:nth-child(1):hover .map-wrap { transform: scale(1.02); }
+
+/* Card 2 — glow pulse */
+.proj-card:nth-child(2) { transition: background 0.25s, box-shadow 0.4s; }
+.proj-card:nth-child(2):hover { box-shadow: inset 0 0 40px #00d4aa08; }
+
+/* Card 3 — border accent slide */
+.proj-card:nth-child(3) { border-left: 2px solid transparent; transition: background 0.25s, border-color 0.3s; }
+.proj-card:nth-child(3):hover { border-left-color: var(--accent); }
+
+/* Card 4 — top bar reveal */
+.proj-card:nth-child(4)::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  transform: scaleX(0); transform-origin: left;
+  transition: transform 0.4s ease;
+}
+.proj-card:nth-child(4):hover::before { transform: scaleX(1); }
+
+.card-top {
+  padding: 22px 24px 0;
+  display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;
+}
+.card-num {
+  font-family: var(--mono); font-size: 9px;
+  color: var(--text-muted); letter-spacing: 0.18em;
+}
+.badges { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
+.badge {
+  font-family: var(--mono); font-size: 9px;
+  padding: 2px 7px; border-radius: 2px; letter-spacing: 0.07em;
+}
+.badge.hi { background: #00d4aa15; color: var(--accent); border: 1px solid #00d4aa44; }
+.badge.lo { background: #1a2d2a; color: #4a6a66; border: 1px solid #1f3530; }
+.card-body { padding: 16px 24px 0; }
+.card-title { font-size: 16px; font-weight: 600; color: #e8f5f2; margin-bottom: 7px; letter-spacing: -0.01em; }
+.card-desc { font-size: 12px; color: var(--text-dim); line-height: 1.65; }
+.map-wrap {
+  margin: 16px 24px 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  height: 210px;
+  position: relative;
+}
+.map-wrap .leaflet-container { background: #0b1614 !important; }
+.map-tip {
+  position: absolute; bottom: 7px; left: 7px; right: 7px;
+  font-family: var(--mono); font-size: 9px;
+  color: var(--text-dim); letter-spacing: 0.07em;
+  background: rgba(8,16,15,0.88);
+  padding: 4px 8px; border-radius: 2px;
+  pointer-events: none;
+  opacity: 0; transform: translateY(3px);
+  transition: all 0.2s; z-index: 500;
+}
+.proj-card:hover .map-tip { opacity: 1; transform: translateY(0); }
+
+/* ── CONTACT ── */
+#contact { padding: 90px 52px; }
+.contact-grid {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 48px; margin-top: 44px; align-items: start;
+}
+.contact-body { font-size: 13px; color: var(--text-dim); line-height: 1.8; margin-bottom: 24px; }
+.clinks { display: flex; flex-direction: column; gap: 10px; }
+.clink {
+  display: flex; align-items: center; gap: 12px;
+  font-family: var(--mono); font-size: 11px;
+  color: var(--text-dim); text-decoration: none;
+  padding: 10px 14px;
+  border: 1px solid var(--border); border-radius: var(--radius);
+  transition: all 0.2s;
+}
+.clink:hover { border-color: var(--accent); color: var(--accent); background: #00d4aa08; }
+.clink-icon { color: var(--accent); }
+.avail-card {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 28px;
+}
+.avail-lbl {
+  font-family: var(--mono); font-size: 9px;
+  color: var(--accent); letter-spacing: 0.2em;
+  text-transform: uppercase; margin-bottom: 14px;
+}
+.avail-stat {
+  font-size: 18px; font-weight: 700;
+  color: var(--accent2); margin-bottom: 10px;
+  display: flex; align-items: center; gap: 9px;
+}
+.avail-detail { font-size: 13px; color: var(--text-dim); line-height: 1.8; }
+.avail-detail strong { color: var(--text); }
+
+/* ── FOOTER ── */
+footer {
+  border-top: 1px solid var(--border);
+  padding: 28px 52px;
+  display: flex; align-items: center; justify-content: space-between;
+  background: var(--bg2);
+}
+.ft-l { font-family: var(--mono); font-size: 10px; color: var(--text-muted); letter-spacing: 0.1em; }
+.ft-r { font-family: var(--mono); font-size: 9px; color: var(--text-muted); letter-spacing: 0.08em; }
+
+/* ── REVEAL ── */
+.reveal { opacity: 0; transform: translateY(18px); transition: opacity 0.55s ease, transform 0.55s ease; }
+.reveal.in { opacity: 1; transform: translateY(0); }
+
+/* ── RESPONSIVE ── */
+@media(max-width:900px){
+  nav { padding: 14px 24px; }
+  .nav-links { display: none; }
+  .hero, .sec, #experience, #skills, #projects, #contact { padding-left: 24px; padding-right: 24px; }
+  .skills-grid, .proj-grid, .contact-grid { grid-template-columns: 1fr; }
+  .sk-cat { border-right: none; border-bottom: 1px solid var(--border); }
+  .proj-card { border-right: none !important; border-bottom: 1px solid var(--border) !important; }
+  .hero-coords { display: none; }
+  footer { flex-direction: column; gap: 6px; text-align: center; }
+}
+@media(max-width:600px){
+  .hero-name { font-size: 52px; }
+}
+@media(prefers-reduced-motion:reduce){
+  .reveal { transition: none; opacity: 1; transform: none; }
+  .ping { animation: none; }
+}
+
+/* ── LEAFLET DARK TILES OVERRIDE ── */
+.leaflet-tile-pane { filter: saturate(0.4) brightness(0.5) hue-rotate(155deg); }
+.leaflet-control-zoom a {
+  background: var(--panel) !important;
+  color: var(--accent) !important;
+  border-color: var(--border) !important;
+}
+.leaflet-popup-content-wrapper {
+  background: var(--panel) !important;
+  border: 1px solid var(--border-hi) !important;
+  color: var(--text) !important;
+  border-radius: var(--radius) !important;
+  box-shadow: var(--glow) !important;
+  font-family: var(--mono) !important;
+  font-size: 11px !important;
+}
+.leaflet-popup-tip { background: var(--panel) !important; }
+.leaflet-popup-content { margin: 10px 14px !important; }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">LSL<em>/</em>GIS</div>
+  <ul class="nav-links">
+    <li><a href="#experience">Experience</a></li>
+    <li><a href="#skills">Skills</a></li>
+    <li><a href="#projects">Projects</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+  <div class="nav-badge"><div class="ping"></div>Open to work</div>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <canvas id="hero-canvas"></canvas>
+  <div class="hero-vignette"></div>
+  <div class="hero-content">
+    <div class="hero-eyebrow">Geospatial Analysis Specialist</div>
+    <h1 class="hero-name">lessly</h1>
+    <div class="hero-title">Geospatial Analysis Specialist — QGIS</div>
+    <p class="hero-tagline">Building precise spatial datasets and geospatial digital assets for cutting-edge AI research — from vector analysis to production-ready geodata pipelines.</p>
+    <div class="prev-at">
+      <span>Previously at:</span>
+      <span>GeoTech Solutions</span>
+      <span class="prev-sep">·</span>
+      <span>MapData Texas</span>
+    </div>
+    <div class="hero-cta">
+      <a href="#projects" class="btn-primary">View Projects</a>
+      <a href="#contact" class="btn-ghost">Get In Touch</a>
+    </div>
+  </div>
+  <div class="hero-coords">
+    <div>LAT <span>29.7604° N</span></div>
+    <div>LON <span>95.3698° W</span></div>
+    <div>PROJ <span>EPSG:4326</span></div>
+    <div>CRS <span>WGS 84</span></div>
+  </div>
+</div>
+
+<!-- EXPERIENCE -->
+<section id="experience">
+  <div class="exp-inner">
+    <div class="reveal">
+      <div class="sec-label">Career</div>
+      <h2 class="sec-title">Experience</h2>
+    </div>
+    <div class="timeline">
+      <div class="tl-item reveal">
+        <div class="tl-pin"></div>
+        <div class="tl-card">
+          <div class="tl-header">
+            <div>
+              <div class="tl-company">GeoTech Solutions</div>
+              <div class="tl-role">GIS Analyst</div>
+            </div>
+            <div class="tl-period">2021 — 2023</div>
+          </div>
+          <ul class="tl-bullets">
+            <li>Performed vector and raster analysis using QGIS and ArcGIS Pro for municipal land use projects across Texas and surrounding regions.</li>
+            <li>Built and maintained geospatial databases and automated spatial processing workflows, reducing manual QA time by 40%.</li>
+            <li>Delivered GIS reports and polished map outputs for environmental and urban planning clients, coordinating with civil engineering teams.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="tl-item reveal">
+        <div class="tl-pin"></div>
+        <div class="tl-card">
+          <div class="tl-header">
+            <div>
+              <div class="tl-company">MapData Texas</div>
+              <div class="tl-role">Spatial Data Specialist</div>
+            </div>
+            <div class="tl-period">2023 — Present</div>
+          </div>
+          <ul class="tl-bullets">
+            <li>Preparing and annotating geodata digital assets for AI research pipelines, working directly with ML engineers to meet training and validation standards.</li>
+            <li>Processing large-scale spatial datasets using QGIS, GeoJSON, Shapefile, and KML formats for downstream model consumption.</li>
+            <li>Collaborating with AI research teams to ensure spatial data meets accuracy, resolution, and labeling standards for computer vision and mapping models.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SKILLS -->
+<section id="skills">
+  <div class="skills-inner">
+    <div class="reveal">
+      <div class="sec-label">Toolchain</div>
+      <h2 class="sec-title">Technical Skills</h2>
+    </div>
+    <div class="skills-grid reveal">
+      <div class="sk-cat">
+        <div class="sk-label">GIS Platforms</div>
+        <div class="pills">
+          <span class="pill hi">QGIS</span>
+          <span class="pill hi">ArcGIS Pro</span>
+          <span class="pill">Esri ArcMap</span>
+          <span class="pill">MapInfo Pro</span>
+          <span class="pill">GRASS GIS</span>
+        </div>
+      </div>
+      <div class="sk-cat">
+        <div class="sk-label">Spatial Analysis</div>
+        <div class="pills">
+          <span class="pill">Vector analysis</span>
+          <span class="pill">Raster processing</span>
+          <span class="pill">Coordinate systems</span>
+          <span class="pill">Projections</span>
+          <span class="pill">Topology</span>
+          <span class="pill">Geostatistics</span>
+        </div>
+      </div>
+      <div class="sk-cat" style="border-right:none">
+        <div class="sk-label">AI Data Assets</div>
+        <div class="pills">
+          <span class="pill">Geodata annotation</span>
+          <span class="pill">Pipeline automation</span>
+          <span class="pill">GeoJSON</span>
+          <span class="pill">Shapefile</span>
+          <span class="pill">KML</span>
+          <span class="pill">PostGIS</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PROJECTS -->
+<section id="projects" class="sec">
+  <div class="reveal">
+    <div class="sec-label">Portfolio</div>
+    <h2 class="sec-title">Design Projects</h2>
+  </div>
+  <div class="proj-grid">
+
+    <!-- P1: Vector Analysis -->
+    <div class="proj-card reveal">
+      <div class="card-top">
+        <span class="card-num">01 — VECTOR ANALYSIS</span>
+        <div class="badges">
+          <span class="badge hi">QGIS</span>
+          <span class="badge lo">ArcGIS Pro</span>
+          <span class="badge lo">ArcMap</span>
+          <span class="badge lo">MapInfo</span>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="card-title">Land Use Classification — Vector Analysis</div>
+        <p class="card-desc">Municipal land use zones digitized and classified in QGIS using polygon vector layers. Each zone carries attribute data including zoning code, area, and permitted use. Equivalent workflows validated against ArcGIS Pro and MapInfo Pro outputs.</p>
+      </div>
+      <div class="map-wrap" id="map1-wrap">
+        <div id="map1" style="width:100%;height:100%"></div>
+        <div class="map-tip">Vector analysis performed in QGIS — land classification layer</div>
+      </div>
+    </div>
+
+    <!-- P2: Point Cluster -->
+    <div class="proj-card reveal">
+      <div class="card-top">
+        <span class="card-num">02 — PROCESSING PIPELINE</span>
+        <div class="badges">
+          <span class="badge hi">QGIS</span>
+          <span class="badge lo">ArcGIS Pro</span>
+          <span class="badge lo">ArcMap</span>
+          <span class="badge lo">MapInfo</span>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="card-title">Spatial Data Processing Pipeline</div>
+        <p class="card-desc">Automated spatial processing workflow built in QGIS to ingest, clean, and cluster point datasets from field survey instruments. Point clusters expand on zoom revealing site IDs and attribute metadata. Compared against ArcGIS Pro Model Builder outputs.</p>
+      </div>
+      <div class="map-wrap" id="map2-wrap">
+        <div id="map2" style="width:100%;height:100%"></div>
+        <div class="map-tip">Automated spatial processing workflow built in QGIS</div>
+      </div>
+    </div>
+
+    <!-- P3: Heatmap -->
+    <div class="proj-card reveal">
+      <div class="card-top">
+        <span class="card-num">03 — RASTER ANALYSIS</span>
+        <div class="badges">
+          <span class="badge hi">QGIS</span>
+          <span class="badge lo">ArcGIS Pro</span>
+          <span class="badge lo">MapInfo</span>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="card-title">Raster Analysis &amp; Density Heatmap</div>
+        <p class="card-desc">Kernel density estimation applied to incident point data in QGIS, producing a continuous raster heatmap surface. Output validated at 10m resolution and compared against ArcGIS Pro Spatial Analyst density tools for cross-platform consistency.</p>
+      </div>
+      <div class="map-wrap" id="map3-wrap">
+        <div id="map3" style="width:100%;height:100%"></div>
+        <div class="map-tip">Raster analysis and heatmap generation using QGIS</div>
+      </div>
+    </div>
+
+    <!-- P4: Network -->
+    <div class="proj-card reveal">
+      <div class="card-top">
+        <span class="card-num">04 — AI GEODATA ASSET</span>
+        <div class="badges">
+          <span class="badge hi">QGIS</span>
+          <span class="badge lo">ArcGIS Pro</span>
+          <span class="badge lo">ArcMap</span>
+          <span class="badge lo">MapInfo</span>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="card-title">AI Research Geodata Network Asset</div>
+        <p class="card-desc">Road network topology and connected node graph prepared in QGIS as a structured GeoJSON digital asset for AI training pipelines. Annotated edges carry road class, direction, and speed attributes consumed by routing and computer vision models.</p>
+      </div>
+      <div class="map-wrap" id="map4-wrap">
+        <div id="map4" style="width:100%;height:100%"></div>
+        <div class="map-tip">Geodata digital asset prepared for AI research annotation pipeline</div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact" class="sec">
+  <div class="reveal">
+    <div class="sec-label">Contact</div>
+    <h2 class="sec-title">Work Together</h2>
+  </div>
+  <div class="contact-grid">
+    <div class="reveal">
+      <p class="contact-body">Open to contract and full-time GIS analyst roles, especially in AI research data pipelines, geodata annotation, and spatial analysis for technology organizations.</p>
+      <div class="clinks">
+        <a href="mailto:lessly@example.com" class="clink">
+          <span class="clink-icon">✉</span> lessly@example.com
+        </a>
+        <a href="https://github.com/" target="_blank" rel="noopener" class="clink">
+          <span class="clink-icon">◈</span> github.com/lessly-gis
+        </a>
+        <a href="https://linkedin.com/" target="_blank" rel="noopener" class="clink">
+          <span class="clink-icon">▣</span> linkedin.com/in/lessly-gis
+        </a>
+      </div>
+    </div>
+    <div class="avail-card reveal">
+      <div class="avail-lbl">Current Status</div>
+      <div class="avail-stat"><div class="ping"></div>Available Now</div>
+      <p class="avail-detail">
+        <strong>Preferred engagement:</strong> Contract or full-time<br>
+        <strong>Focus areas:</strong> AI geodata, spatial pipelines, QGIS<br>
+        <strong>Formats:</strong> GeoJSON, Shapefile, KML, PostGIS<br>
+        <strong>Response time:</strong> Within 24 hours
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="ft-l">© 2025 Lessly — Geospatial Analysis Specialist</div>
+  <div class="ft-r">QGIS · ArcGIS Pro · Esri · MapInfo Pro · GeoJSON</div>
+</footer>
+
+<script>
+/* ══ HERO CANVAS — coordinate grid + scan line ══ */
+(function(){
+  const c = document.getElementById('hero-canvas');
+  const ctx = c.getContext('2d');
+  let W, H;
+  function resize(){ W=c.width=c.offsetWidth; H=c.height=c.offsetHeight; }
+  window.addEventListener('resize',()=>{clearTimeout(window._rt);window._rt=setTimeout(resize,200);});
+  resize();
+
+  let scan = 0;
+  function draw(){
+    // Guard: skip frame if canvas has no valid dimensions yet
+    if(!W || !H || !isFinite(W) || !isFinite(H)){ requestAnimationFrame(draw); return; }
+    ctx.clearRect(0,0,W,H);
+    // Grid lines
+    const step = 60;
+    ctx.strokeStyle='#00d4aa18'; ctx.lineWidth=0.5;
+    for(let x=0;x<W;x+=step){ ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke(); }
+    for(let y=0;y<H;y+=step){ ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke(); }
+    // Tick marks at intersections
+    for(let x=0;x<W;x+=step*2){
+      for(let y=0;y<H;y+=step*2){
+        ctx.beginPath();
+        ctx.strokeStyle='#00d4aa44'; ctx.lineWidth=0.8;
+        ctx.moveTo(x-4,y);ctx.lineTo(x+4,y);
+        ctx.moveTo(x,y-4);ctx.lineTo(x,y+4);
+        ctx.stroke();
+      }
+    }
+    // Scan line — clamp positions to valid finite range
+    scan = (scan+0.4)%H;
+    const y0 = Math.max(0, scan-40);
+    const y1 = Math.min(H, scan+8);
+    if(isFinite(y0) && isFinite(y1) && y1 > y0){
+      const grad = ctx.createLinearGradient(0,y0,0,y1);
+      grad.addColorStop(0,'rgba(0,212,170,0)');
+      grad.addColorStop(1,'rgba(0,212,170,0.08)');
+      ctx.fillStyle=grad;
+      ctx.fillRect(0,y0,W,48);
+    }
+    ctx.strokeStyle='rgba(0,212,170,0.15)';
+    ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(0,scan);ctx.lineTo(W,scan);ctx.stroke();
+
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+/* ══ ALL LEAFLET CODE — deferred until all scripts are loaded ══ */
+window.addEventListener('load', function(){
+
+function darkTile(){ return L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{attribution:'© OpenStreetMap © CARTO',maxZoom:19}); }
+
+/* ══ MAP 1 — Land use polygons ══ */
+(function(){
+  const map = L.map('map1',{zoomControl:true,scrollWheelZoom:false,attributionControl:false}).setView([29.76,-95.37],12);
+  darkTile().addTo(map);
+
+  const zones = [
+    {coords:[[29.775,-95.395],[29.775,-95.37],[29.76,-95.37],[29.76,-95.395]], color:'#00d4aa', label:'Residential — R1', code:'R1', area:'142 ha'},
+    {coords:[[29.76,-95.395],[29.76,-95.37],[29.745,-95.37],[29.745,-95.395]], color:'#f0a500', label:'Commercial — C2', code:'C2', area:'89 ha'},
+    {coords:[[29.775,-95.37],[29.775,-95.345],[29.76,-95.345],[29.76,-95.37]], color:'#3db8e8', label:'Industrial — I1', code:'I1', area:'210 ha'},
+    {coords:[[29.76,-95.37],[29.76,-95.345],[29.745,-95.345],[29.745,-95.37]], color:'#22c55e', label:'Green Space — OS', code:'OS', area:'67 ha'},
+  ];
+  zones.forEach(z=>{
+    L.polygon(z.coords,{color:z.color,weight:1.5,fillColor:z.color,fillOpacity:0.22})
+      .bindPopup(`<b style="color:${z.color}">${z.label}</b><br>Zone: ${z.code}<br>Area: ${z.area}`)
+      .addTo(map);
+  });
+})();
+
+/* ══ MAP 2 — Point cluster ══ */
+(function(){
+  const map = L.map('map2',{zoomControl:true,scrollWheelZoom:false,attributionControl:false}).setView([29.76,-95.37],11);
+  darkTile().addTo(map);
+
+  const markers = L.markerClusterGroup({
+    iconCreateFunction: function(cluster){
+      return L.divIcon({
+        html:`<div style="background:#00d4aa22;border:1px solid #00d4aa;color:#00d4aa;font-family:monospace;font-size:11px;width:32px;height:32px;display:flex;align-items:center;justify-content:center;border-radius:50%;">${cluster.getChildCount()}</div>`,
+        iconSize:[32,32], className:''
+      });
+    }
+  });
+
+  const pts = [
+    [29.78,-95.40,'Survey Site A','ID: SS-001'],
+    [29.77,-95.38,'Survey Site B','ID: SS-002'],
+    [29.76,-95.36,'Survey Site C','ID: SS-003'],
+    [29.75,-95.39,'Survey Site D','ID: SS-004'],
+    [29.74,-95.37,'Survey Site E','ID: SS-005'],
+    [29.79,-95.35,'Survey Site F','ID: SS-006'],
+    [29.73,-95.40,'Survey Site G','ID: SS-007'],
+    [29.765,-95.345,'Survey Site H','ID: SS-008'],
+    [29.785,-95.375,'Survey Site I','ID: SS-009'],
+    [29.755,-95.355,'Survey Site J','ID: SS-010'],
+    [29.745,-95.395,'Survey Site K','ID: SS-011'],
+    [29.795,-95.360,'Survey Site L','ID: SS-012'],
+  ];
+  pts.forEach(p=>{
+    const icon = L.divIcon({
+      html:`<div style="background:#00d4aa;width:8px;height:8px;border-radius:50%;box-shadow:0 0 6px #00d4aa;"></div>`,
+      iconSize:[8,8], className:'', iconAnchor:[4,4]
+    });
+    L.marker([p[0],p[1]],{icon}).bindPopup(`<b style="color:#00d4aa">${p[2]}</b><br>${p[3]}`).addTo(markers);
+  });
+  map.addLayer(markers);
+})();
+
+/* ══ MAP 3 — Heatmap canvas overlay ══ */
+(function(){
+  const map = L.map('map3',{zoomControl:true,scrollWheelZoom:false,attributionControl:false}).setView([29.76,-95.37],12);
+  darkTile().addTo(map);
+
+  const HeatLayer = L.Layer.extend({
+    onAdd(map){ this._map=map; const pane=map.getPane('overlayPane'); this._canvas=L.DomUtil.create('canvas'); pane.appendChild(this._canvas); map.on('moveend zoomend resize',this._redraw,this); this._redraw(); },
+    onRemove(map){ this._canvas.remove(); map.off('moveend zoomend resize',this._redraw,this); },
+    _redraw(){
+      const map=this._map, size=map.getSize();
+      this._canvas.width=size.x; this._canvas.height=size.y;
+      this._canvas.style.position='absolute'; this._canvas.style.left='0'; this._canvas.style.top='0';
+      const ctx=this._canvas.getContext('2d');
+      ctx.clearRect(0,0,size.x,size.y);
+      const pts=[
+        {ll:[29.775,-95.385],r:80,i:0.9},
+        {ll:[29.762,-95.368],r:60,i:0.8},
+        {ll:[29.750,-95.380],r:70,i:0.75},
+        {ll:[29.768,-95.352],r:55,i:0.7},
+        {ll:[29.780,-95.355],r:65,i:0.65},
+        {ll:[29.745,-95.365],r:50,i:0.6},
+        {ll:[29.758,-95.395],r:45,i:0.55},
+      ];
+      pts.forEach(p=>{
+        const px=map.latLngToContainerPoint(p.ll);
+        if(!isFinite(px.x)||!isFinite(px.y)) return;
+        const g=ctx.createRadialGradient(px.x,px.y,0,px.x,px.y,p.r);
+        g.addColorStop(0,`rgba(0,212,170,${p.i*0.7})`);
+        g.addColorStop(0.4,`rgba(0,200,120,${p.i*0.4})`);
+        g.addColorStop(0.7,`rgba(0,150,80,${p.i*0.15})`);
+        g.addColorStop(1,'rgba(0,100,60,0)');
+        ctx.fillStyle=g;
+        ctx.beginPath();ctx.arc(px.x,px.y,p.r,0,Math.PI*2);ctx.fill();
+      });
+    }
+  });
+  new HeatLayer().addTo(map);
+})();
+
+/* ══ MAP 4 — GeoJSON network ══ */
+(function(){
+  const map = L.map('map4',{zoomControl:true,scrollWheelZoom:false,attributionControl:false}).setView([29.76,-95.37],12);
+  darkTile().addTo(map);
+
+  const nodes = [
+    {id:'N1',ll:[29.780,-95.390]},
+    {id:'N2',ll:[29.780,-95.365]},
+    {id:'N3',ll:[29.765,-95.390]},
+    {id:'N4',ll:[29.765,-95.365]},
+    {id:'N5',ll:[29.750,-95.380]},
+    {id:'N6',ll:[29.750,-95.355]},
+    {id:'N7',ll:[29.760,-95.345]},
+  ];
+  const edges = [
+    ['N1','N2','Primary','class:motorway'],
+    ['N1','N3','Primary','class:motorway'],
+    ['N2','N4','Secondary','class:trunk'],
+    ['N3','N4','Secondary','class:trunk'],
+    ['N3','N5','Secondary','class:trunk'],
+    ['N4','N6','Tertiary','class:primary'],
+    ['N4','N7','Tertiary','class:primary'],
+    ['N5','N6','Tertiary','class:primary'],
+    ['N6','N7','Local','class:secondary'],
+  ];
+  const colorMap = {'Primary':'#00d4aa','Secondary':'#f0a500','Tertiary':'#3db8e8','Local':'#6b7280'};
+
+  edges.forEach(e=>{
+    const a=nodes.find(n=>n.id===e[0]), b=nodes.find(n=>n.id===e[1]);
+    L.polyline([a.ll,b.ll],{color:colorMap[e[2]],weight:e[2]==='Primary'?3:e[2]==='Secondary'?2:1.5,opacity:0.85})
+      .bindPopup(`<b style="color:${colorMap[e[2]]}">${e[2]} Road</b><br>${e[3]}<br>Nodes: ${e[0]} → ${e[1]}`)
+      .addTo(map);
+  });
+
+  nodes.forEach(n=>{
+    const icon = L.divIcon({
+      html:`<div style="background:#0b1614;border:1.5px solid #00d4aa;color:#00d4aa;font-family:monospace;font-size:8px;padding:2px 4px;border-radius:2px;white-space:nowrap;">${n.id}</div>`,
+      className:'', iconAnchor:[12,10]
+    });
+    L.marker(n.ll,{icon}).bindPopup(`<b style="color:#00d4aa">Node ${n.id}</b><br>Lat: ${n.ll[0]}<br>Lon: ${n.ll[1]}`).addTo(map);
+  });
+})();
+
+}); /* end window load */
+
+/* ══ SCROLL REVEAL ══ */
+(function(){
+  const els=document.querySelectorAll('.reveal');
+  const obs=new IntersectionObserver(entries=>{
+    entries.forEach(e=>{ if(e.isIntersecting){e.target.classList.add('in');obs.unobserve(e.target);} });
+  },{threshold:0.08,rootMargin:'0px 0px -30px 0px'});
+  els.forEach(el=>obs.observe(el));
+})();
+</script>
+</body>
+</html>
